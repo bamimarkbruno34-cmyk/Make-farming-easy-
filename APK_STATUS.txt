@@ -1,0 +1,1 @@
+APK NOT INCLUDED: This environment does not have Flutter/Dart installed, so a genuine APK could not be compiled or verified. Use the included GitHub Actions workflow to generate and download the release APK. A placeholder file is intentionally not supplied.
