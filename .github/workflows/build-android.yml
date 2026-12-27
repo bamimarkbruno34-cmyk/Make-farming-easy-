@@ -1,0 +1,48 @@
+
+name: Build Make Farming Easy APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Install Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+
+      - name: Generate Android, iOS and Web
+        run: flutter create --platforms=android,ios,web --project-name make_farming_easy .
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Check project
+        run: flutter analyze
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MAKE-FARMING-EASY-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
