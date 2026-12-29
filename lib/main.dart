@@ -1,39 +1,12 @@
 
 import 'package:flutter/material.dart';
 
-void main() {
-  runApp(const MakeFarmingEasyApp());
-}
+void main() => runApp(const MakeFarmingEasy());
 
-class MakeFarmingEasyApp extends StatefulWidget {
-  const MakeFarmingEasyApp({super.key});
+const green = Color(0xFF176B3A);
 
-  @override
-  State<MakeFarmingEasyApp> createState() =>
-      _MakeFarmingEasyAppState();
-}
-
-class _MakeFarmingEasyAppState extends State<MakeFarmingEasyApp> {
-  bool isFrench = false;
-  int selectedIndex = 0;
-
-  String tr(String en, String fr) => isFrench ? fr : en;
-
-  static const Color green = Color(0xFF176B3A);
-  static const Color lightGreen = Color(0xFFE4F2E8);
-
-  void openFeature(String title, String description) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (context) => FeaturePage(
-          title: title,
-          description: description,
-          isFrench: isFrench,
-        ),
-      ),
-    );
-  }
+class MakeFarmingEasy extends StatelessWidget {
+  const MakeFarmingEasy({super.key});
 
   @override
   Widget build(BuildContext context) {
@@ -41,501 +14,439 @@ class _MakeFarmingEasyAppState extends State<MakeFarmingEasyApp> {
       debugShowCheckedModeBanner: false,
       title: 'Make Farming Easy',
       theme: ThemeData(
-        useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(seedColor: green),
-        scaffoldBackgroundColor: const Color(0xFFF5F8F4),
+        useMaterial3: true,
       ),
-      home: Scaffold(
-        appBar: AppBar(
-          backgroundColor: green,
-          foregroundColor: Colors.white,
-          title: const Text(
-            'MAKE FARMING EASY',
-            style: TextStyle(fontWeight: FontWeight.bold),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                setState(() => isFrench = !isFrench);
-              },
-              child: Text(
-                isFrench ? 'EN' : 'FR',
-                style: const TextStyle(color: Colors.white),
-              ),
-            ),
-          ],
+      home: const MainPage(),
+    );
+  }
+}
+
+class MainPage extends StatefulWidget {
+  const MainPage({super.key});
+
+  @override
+  State<MainPage> createState() => _MainPageState();
+}
+
+class _MainPageState extends State<MainPage> {
+  int selected = 0;
+  final activities = <String>[];
+
+  final pages = [
+    'Home',
+    'Farm Management',
+    'Agricultural Academy',
+    'Farm Assistant',
+    'Profile',
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final screens = [
+      home(),
+      farm(),
+      academy(),
+      assistant(),
+      profile(),
+    ];
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text(
+          'MAKE FARMING EASY',
+          style: TextStyle(fontWeight: FontWeight.bold),
         ),
-        body: IndexedStack(
-          index: selectedIndex,
-          children: [
-            homePage(),
-            farmPage(),
-            learningPage(),
-            assistantPage(),
-            profilePage(),
-          ],
-        ),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selectedIndex,
-          onDestinationSelected: (index) {
-            setState(() => selectedIndex = index);
-          },
-          destinations: [
-            NavigationDestination(
-              icon: const Icon(Icons.home),
-              label: tr('Home', 'Accueil'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.agriculture),
-              label: tr('Farm', 'Ferme'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.menu_book),
-              label: tr('Learn', 'Apprendre'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.smart_toy),
-              label: tr('AI Help', 'Aide IA'),
-            ),
-            NavigationDestination(
-              icon: const Icon(Icons.person),
-              label: tr('Profile', 'Profil'),
-            ),
-          ],
-        ),
+        backgroundColor: green,
+        foregroundColor: Colors.white,
+      ),
+      body: screens[selected],
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: selected,
+        onDestinationSelected: (value) {
+          setState(() => selected = value);
+        },
+        destinations: const [
+          NavigationDestination(
+            icon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(
+            icon: Icon(Icons.agriculture), label: 'Farm'),
+          NavigationDestination(
+            icon: Icon(Icons.menu_book), label: 'Learn'),
+          NavigationDestination(
+            icon: Icon(Icons.smart_toy), label: 'Assistant'),
+          NavigationDestination(
+            icon: Icon(Icons.person), label: 'Profile'),
+        ],
       ),
     );
   }
 
-  Widget homePage() {
+  Widget home() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
         Container(
           padding: const EdgeInsets.all(22),
           decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [green, Color(0xFF31965A)],
-            ),
+            color: green,
             borderRadius: BorderRadius.circular(20),
           ),
-          child: Column(
+          child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                tr(
-                  'Grow smarter. Farm better.',
-                  'Produisez mieux. Cultivez intelligemment.',
-                ),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 24,
+                'Grow smarter. Farm better.',
+                style: TextStyle(
+                  fontSize: 25,
                   fontWeight: FontWeight.bold,
+                  color: Colors.white,
                 ),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               Text(
-                tr(
-                  'Practical agricultural tools for every farmer.',
-                  'Des outils agricoles pratiques pour tous.',
-                ),
-                style: const TextStyle(color: Colors.white),
-              ),
-              const SizedBox(height: 18),
-              FilledButton.tonal(
-                onPressed: () {
-                  setState(() => selectedIndex = 3);
-                },
-                child: Text(
-                  tr('Ask AI Assistant', 'Consulter l’IA'),
-                ),
+                'Your agricultural companion for better production.',
+                style: TextStyle(color: Colors.white),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 22),
-        Text(
-          tr('Explore Agriculture', 'Explorer l’agriculture'),
-          style: const TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.bold,
-          ),
-        ),
+        const SizedBox(height: 20),
+        const Text('Explore agriculture',
+            style: TextStyle(fontSize: 21,
+                fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 12,
-          mainAxisSpacing: 12,
-          childAspectRatio: 1.15,
-          children: [
-            farmTile(
-              Icons.grass,
-              'Crop Farming',
-              'Cultures végétales',
-              'Manage crops, planting, irrigation, fertilizers and harvesting.',
-              'Gérez les cultures, les semis, l’irrigation, les engrais et les récoltes.',
-            ),
-            farmTile(
-              Icons.set_meal,
-              'Fish Farming',
-              'Pisciculture',
-              'Manage fish stocking, feeding, growth, water quality and harvesting.',
-              'Gérez le peuplement, l’alimentation, la croissance, la qualité de l’eau et les récoltes.',
-            ),
-            farmTile(
-              Icons.egg_alt,
-              'Poultry',
-              'Aviculture',
-              'Manage chicks, brooding, feeding, vaccination and production.',
-              'Gérez les poussins, le chauffage, l’alimentation, la vaccination et la production.',
-            ),
-            farmTile(
-              Icons.pets,
-              'Livestock',
-              'Élevage',
-              'Manage animal feeding, health, breeding and production.',
-              'Gérez l’alimentation, la santé, la reproduction et la production animale.',
-            ),
-          ],
-        ),
-        const SizedBox(height: 18),
-        informationCard(
-          Icons.analytics,
-          tr('Farm Management', 'Gestion agricole'),
-          tr(
-            'Manage farm activities, expenses and production.',
-            'Gérez les activités, dépenses et productions.',
-          ),
-        ),
-        informationCard(
-          Icons.health_and_safety,
-          tr('Disease Awareness', 'Santé agricole'),
-          tr(
-            'Learn about common crop and animal diseases.',
-            'Découvrez les maladies courantes des cultures et animaux.',
-          ),
-        ),
+        feature('Crop farming', Icons.grass, 2),
+        feature('Fish farming', Icons.set_meal, 1),
+        feature('Poultry farming', Icons.egg_alt, 2),
+        feature('Livestock farming', Icons.pets, 2),
+        feature('Farm calculators', Icons.calculate, 1),
+        feature('Agricultural assistant', Icons.smart_toy, 3),
       ],
     );
   }
 
-  Widget farmTile(
-    IconData icon,
-    String en,
-    String fr,
-    String descriptionEn,
-    String descriptionFr,
-  ) {
+  Widget feature(String title, IconData icon, int page) {
     return Card(
-      elevation: 0,
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: () {
-          openFeature(
-            tr(en, fr),
-            tr(descriptionEn, descriptionFr),
-          );
-        },
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 38, color: green),
-              const SizedBox(height: 10),
-              Text(
-                tr(en, fr),
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-            ],
-          ),
-        ),
+      child: ListTile(
+        leading: Icon(icon, color: green, size: 30),
+        title: Text(title),
+        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+        onTap: () => setState(() => selected = page),
       ),
     );
   }
 
-  Widget farmPage() {
-    return page(
-      tr('Farm Management', 'Gestion agricole'),
-      [
-        informationCard(
-          Icons.event_note,
-          tr('Activity Records', 'Journal des activités'),
-          tr(
-            'Record daily farm activities.',
-            'Enregistrez les activités quotidiennes.',
-          ),
-        ),
-        informationCard(
-          Icons.payments,
-          tr('Expenses', 'Dépenses'),
-          tr(
-            'Track farm expenses and costs.',
-            'Suivez les dépenses de la ferme.',
-          ),
-        ),
-        informationCard(
-          Icons.scale,
-          tr('Production Records', 'Registres de production'),
-          tr(
-            'Monitor production and growth.',
-            'Suivez la production et la croissance.',
-          ),
-        ),
-        informationCard(
-          Icons.calculate,
-          tr('Farm Calculators', 'Calculateurs agricoles'),
-          tr(
-            'Agricultural calculations and planning tools.',
-            'Outils de calcul et de planification agricole.',
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget learningPage() {
-    return page(
-      tr('Agricultural Academy', 'Académie agricole'),
-      [
-        informationCard(
-          Icons.menu_book,
-          tr('Production Guides', 'Guides de production'),
-          tr(
-            'Learn crop, fish, poultry and livestock farming.',
-            'Apprenez les cultures, la pisciculture, l’aviculture et l’élevage.',
-          ),
-        ),
-        informationCard(
-          Icons.vaccines,
-          tr('Vaccination Guides', 'Guides de vaccination'),
-          tr(
-            'Educational animal health information.',
-            'Informations éducatives sur la santé animale.',
-          ),
-        ),
-        informationCard(
-          Icons.video_library,
-          tr('Video Lessons', 'Cours vidéo'),
-          tr(
-            'Practical agricultural lessons.',
-            'Cours agricoles pratiques.',
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget assistantPage() {
-    return page(
-      tr('AI Farming Assistant', 'Assistant agricole IA'),
-      [
-        informationCard(
-          Icons.smart_toy,
-          tr('Agricultural Assistant', 'Assistant agricole'),
-          tr(
-            'AI connection will be added after secure service configuration.',
-            'La connexion IA sera ajoutée après configuration sécurisée.',
-          ),
-        ),
-        informationCard(
-          Icons.image_search,
-          tr('Disease Detection', 'Détection des maladies'),
-          tr(
-            'Image-based disease analysis is planned for a future release.',
-            'L’analyse des maladies par image est prévue dans une prochaine version.',
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget profilePage() {
-    return page(
-      tr('Farmer Profile', 'Profil agriculteur'),
-      [
-        informationCard(
-          Icons.account_circle,
-          tr('My Account', 'Mon compte'),
-          tr(
-            'Farmer account settings.',
-            'Paramètres du compte agriculteur.',
-          ),
-        ),
-        informationCard(
-          Icons.language,
-          tr('Language', 'Langue'),
-          tr(
-            'Switch between English and French.',
-            'Passez du français à l’anglais.',
-          ),
-        ),
-        informationCard(
-          Icons.lock,
-          tr('Privacy', 'Confidentialité'),
-          tr(
-            'Account and data protection.',
-            'Protection du compte et des données.',
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget page(String title, List<Widget> children) {
+  Widget farm() {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 24,
-            fontWeight: FontWeight.bold,
-          ),
+        const Text('Farm Management',
+            style: TextStyle(fontSize: 24,
+                fontWeight: FontWeight.bold)),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: addActivity,
+          icon: const Icon(Icons.add),
+          label: const Text('Record farm activity'),
         ),
-        const SizedBox(height: 18),
-        ...children,
+        const SizedBox(height: 15),
+        const Text('Activity records',
+            style: TextStyle(fontWeight: FontWeight.bold,
+                fontSize: 19)),
+        if (activities.isEmpty)
+          const Card(
+            child: ListTile(
+              title: Text('No activities recorded yet.'),
+            ),
+          ),
+        ...activities.reversed.map((activity) => Card(
+          child: ListTile(
+            title: Text(activity),
+            leading: const Icon(Icons.check_circle, color: green),
+            trailing: IconButton(
+              icon: const Icon(Icons.delete),
+              onPressed: () {
+                setState(() => activities.remove(activity));
+              },
+            ),
+          ),
+        )),
+        const SizedBox(height: 20),
+        FilledButton.tonal(
+          onPressed: openCalculator,
+          child: const Text('Open farm calculators'),
+        ),
       ],
     );
   }
 
-  Widget informationCard(
-    IconData icon,
-    String title,
-    String description,
-  ) {
-    return Card(
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 12),
-      child: ListTile(
-        onTap: () {
-          openFeature(title, description);
-        },
-        contentPadding: const EdgeInsets.all(14),
-        leading: CircleAvatar(
-          backgroundColor: lightGreen,
-          child: Icon(icon, color: green),
+  Future<void> addActivity() async {
+    final controller = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('New farm activity'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            hintText: 'Enter activity details',
+          ),
         ),
-        title: Text(
-          title,
-          style: const TextStyle(fontWeight: FontWeight.bold),
-        ),
-        subtitle: Padding(
-          padding: const EdgeInsets.only(top: 6),
-          child: Text(description),
-        ),
-        trailing: const Icon(Icons.chevron_right),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () =>
+                Navigator.pop(context, controller.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (result != null && result.isNotEmpty) {
+      setState(() => activities.add(result));
+    }
+    controller.dispose();
+  }
+
+  void openCalculator() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => const CalculatorPage(),
+      ),
+    );
+  }
+
+  Widget academy() {
+    final lessons = {
+      'Catfish farming':
+          'Use healthy fingerlings, monitor water quality, feed appropriately and separate fish by size to reduce cannibalism.',
+      'Broiler management':
+          'Prepare a clean brooding area, provide suitable warmth, clean water and starter feed. Observe chick behaviour.',
+      'Crop production':
+          'Choose suitable varieties, prepare the soil, respect planting distances and monitor pests and diseases.',
+      'Vaccination':
+          'Follow the vaccine label, correct storage conditions, dosage and veterinary vaccination programme.',
+      'Animal health':
+          'Observe animals daily. Watch for appetite loss, unusual behaviour, diarrhoea and breathing difficulties.',
+    };
+
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text('Agricultural Academy',
+            style: TextStyle(fontSize: 24,
+                fontWeight: FontWeight.bold)),
+        const SizedBox(height: 15),
+        ...lessons.entries.map((lesson) => Card(
+          child: ExpansionTile(
+            leading: const Icon(Icons.school, color: green),
+            title: Text(lesson.key),
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(lesson.value),
+              ),
+            ],
+          ),
+        )),
+      ],
+    );
+  }
+
+  Widget assistant() {
+    return const AssistantPage();
+  }
+
+  Widget profile() {
+    return const Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          CircleAvatar(
+            radius: 45,
+            child: Icon(Icons.person, size: 50),
+          ),
+          SizedBox(height: 15),
+          Text('Make Farming Easy',
+              style: TextStyle(fontSize: 22,
+                  fontWeight: FontWeight.bold)),
+          Text('Your agricultural companion'),
+          SizedBox(height: 10),
+          Text('Version 1.0'),
+        ],
       ),
     );
   }
 }
 
-class FeaturePage extends StatelessWidget {
-  final String title;
-  final String description;
-  final bool isFrench;
+class CalculatorPage extends StatefulWidget {
+  const CalculatorPage({super.key});
 
-  const FeaturePage({
-    super.key,
-    required this.title,
-    required this.description,
-    required this.isFrench,
-  });
+  @override
+  State<CalculatorPage> createState() => _CalculatorPageState();
+}
+
+class _CalculatorPageState extends State<CalculatorPage> {
+  final area = TextEditingController(text: '10');
+  final density = TextEditingController(text: '10');
+  final feed = TextEditingController(text: '5');
+  final gain = TextEditingController(text: '10');
+
+  double get number => double.tryParse(area.text) ?? 0;
+  double get fish => number *
+      (double.tryParse(density.text) ?? 0);
+  double get fcr {
+    final weight = double.tryParse(gain.text) ?? 0;
+    return weight > 0
+        ? (double.tryParse(feed.text) ?? 0) / weight
+        : 0;
+  }
+
+  @override
+  void dispose() {
+    area.dispose();
+    density.dispose();
+    feed.dispose();
+    gain.dispose();
+    super.dispose();
+  }
+
+  Widget field(TextEditingController c, String label) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: TextField(
+        controller: c,
+        keyboardType: const TextInputType.numberWithOptions(
+            decimal: true),
+        decoration: InputDecoration(
+          labelText: label,
+          border: const OutlineInputBorder(),
+        ),
+        onChanged: (_) => setState(() {}),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(title),
-        backgroundColor: const Color(0xFF176B3A),
-        foregroundColor: Colors.white,
-      ),
+      appBar: AppBar(title: const Text('Farm Calculators')),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(16),
         children: [
-          Icon(
-            Icons.agriculture,
-            size: 65,
-            color: const Color(0xFF176B3A),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            title,
-            style: const TextStyle(
-              fontSize: 25,
-              fontWeight: FontWeight.bold,
+          const Text('Stocking density',
+              style: TextStyle(fontSize: 20,
+                  fontWeight: FontWeight.bold)),
+          field(area, 'Tank area (square metres)'),
+          field(density, 'Fish per square metre'),
+          Card(
+            child: ListTile(
+              title: const Text('Estimated fish'),
+              trailing: Text(fish.toStringAsFixed(0)),
             ),
           ),
-          const SizedBox(height: 12),
-          Text(
-            description,
-            style: const TextStyle(fontSize: 17),
-          ),
-          const SizedBox(height: 25),
-          Text(
-            isFrench ? 'Commencer' : 'Getting Started',
-            style: const TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.bold,
+          const Divider(height: 35),
+          const Text('Feed conversion ratio',
+              style: TextStyle(fontSize: 20,
+                  fontWeight: FontWeight.bold)),
+          field(feed, 'Feed consumed (kg)'),
+          field(gain, 'Weight gained (kg)'),
+          Card(
+            child: ListTile(
+              title: const Text('FCR'),
+              trailing: Text(fcr.toStringAsFixed(2)),
             ),
-          ),
-          const SizedBox(height: 12),
-          featureItem(
-            Icons.menu_book,
-            isFrench ? 'Guides de production' : 'Production Guides',
-            isFrench
-                ? 'Apprenez les bonnes pratiques agricoles.'
-                : 'Learn practical farming methods and techniques.',
-          ),
-          featureItem(
-            Icons.analytics,
-            isFrench ? 'Suivi et registres' : 'Monitoring and Records',
-            isFrench
-                ? 'Suivez vos activités et vos progrès.'
-                : 'Keep track of your farming activities and progress.',
-          ),
-          featureItem(
-            Icons.health_and_safety,
-            isFrench ? 'Santé et prévention' : 'Health and Prevention',
-            isFrench
-                ? 'Découvrez les maladies et leur prévention.'
-                : 'Learn about common diseases and prevention.',
-          ),
-          const SizedBox(height: 20),
-          FilledButton.icon(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF176B3A),
-              foregroundColor: Colors.white,
-              padding: const EdgeInsets.all(16),
-            ),
-            onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back),
-            label: Text(isFrench ? 'Retour' : 'Go Back'),
           ),
         ],
       ),
     );
   }
+}
 
-  Widget featureItem(
-    IconData icon,
-    String title,
-    String subtitle,
-  ) {
-    return Card(
-      child: ListTile(
-        leading: Icon(
-          icon,
-          color: const Color(0xFF176B3A),
+class AssistantPage extends StatefulWidget {
+  const AssistantPage({super.key});
+
+  @override
+  State<AssistantPage> createState() => _AssistantPageState();
+}
+
+class _AssistantPageState extends State<AssistantPage> {
+  final question = TextEditingController();
+  String answer = '';
+
+  void ask() {
+    final q = question.text.toLowerCase();
+    String result;
+
+    if (q.contains('fish') || q.contains('catfish')) {
+      result = 'Monitor water quality, stocking density, feeding, '
+          'fish behaviour and mortality. Grade fish by size when '
+          'necessary to reduce cannibalism.';
+    } else if (q.contains('chick') || q.contains('broiler')) {
+      result = 'Prepare a clean brooder, provide suitable warmth, '
+          'fresh water and starter feed. Follow a locally approved '
+          'vaccination programme.';
+    } else if (q.contains('crop') || q.contains('plant')) {
+      result = 'Identify the crop and growth stage. Monitor soil '
+          'moisture, weeds, pests and disease symptoms.';
+    } else {
+      result = 'Please specify whether your question concerns crops, '
+          'fish, poultry or livestock. Include the age, symptoms '
+          'and your production goal.';
+    }
+
+    setState(() => answer = result);
+  }
+
+  @override
+  void dispose() {
+    question.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        const Text('Agricultural Assistant',
+            style: TextStyle(fontSize: 24,
+                fontWeight: FontWeight.bold)),
+        const SizedBox(height: 15),
+        TextField(
+          controller: question,
+          minLines: 3,
+          maxLines: 5,
+          decoration: const InputDecoration(
+            hintText: 'Ask your farming question...',
+            border: OutlineInputBorder(),
+          ),
         ),
-        title: Text(title),
-        subtitle: Text(subtitle),
-      ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          onPressed: () {
+            if (question.text.trim().isNotEmpty) ask();
+          },
+          icon: const Icon(Icons.send),
+          label: const Text('Get guidance'),
+        ),
+        if (answer.isNotEmpty)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(answer),
+            ),
+          ),
+        const Text(
+          'This is an offline educational assistant, not a live AI '
+          'service or professional disease diagnosis.',
+        ),
+      ],
     );
   }
 }
