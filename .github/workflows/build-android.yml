@@ -35,9 +35,10 @@ jobs:
       - name: Install dependencies
         run: flutter pub get
 
+     
       - name: Check project
-        
-run: flutter analyze --no-fatal-infos
+        run: flutter analyze --no-fatal-infos
+
       - name: Build release APK
         run: flutter build apk --release
 
@@ -46,3 +47,4 @@ run: flutter analyze --no-fatal-infos
         with:
           name: MAKE-FARMING-EASY-APK
           path: build/app/outputs/flutter-apk/app-release.apk
+
