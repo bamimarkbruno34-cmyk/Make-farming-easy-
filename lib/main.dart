@@ -561,4 +561,143 @@ class _CalculatorPageState extends State<CalculatorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(ti
+      appBar: AppBar(title: Text(t('Farm Calculators', 'Calculateurs agricoles')), backgroundColor: green, foregroundColor: Colors.white),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          field(area, t('Pond / tank area (m²)', 'Surface bassin / bac (m²)')),
+          field(density, t('Stocking density (fish/m²)', 'Densité (poissons/m²)')),
+          field(feed, t('Feed used (kg)', 'Aliment utilisé (kg)')),
+          field(gain, t('Weight gain (kg)', 'Gain de poids (kg)')),
+          field(bagPrice, t('15 kg bag price (FCFA)', 'Prix sac 15 kg (FCFA)')),
+          const SizedBox(height: 8),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('${t('Estimated stock', 'Effectif estimé')}: ${fish.toStringAsFixed(0)}'),
+                  Text('${t('FCR', 'ICA')}: ${fcr.toStringAsFixed(2)}'),
+                  Text('${t('Feed budget', 'Budget aliment')}: ${feedBudgetFcfa.toStringAsFixed(0)} FCFA'),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class AssistantPage extends StatefulWidget {
+  final bool french;
+  final bool isPro;
+
+  const AssistantPage({super.key, required this.french, required this.isPro});
+
+  @override
+  State<AssistantPage> createState() => _AssistantPageState();
+}
+
+class _AssistantPageState extends State<AssistantPage> {
+  final controller = TextEditingController();
+  final messages = <(bool isUser, String text)>[];
+  bool sending = false;
+
+  String t(String en, String fr) => widget.french ? fr : en;
+
+  @override
+  void dispose() {
+    controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final prompt = controller.text.trim();
+    if (prompt.isEmpty || sending) return;
+    setState(() {
+      messages.add((true, prompt));
+      controller.clear();
+      sending = true;
+    });
+
+    String reply;
+    if (kBackendUrl.isEmpty) {
+      reply = t(
+        'Offline mode: Check water quality, feed FCR, and ventilation for your batch.',
+        'Mode hors-ligne : vérifiez la qualité de l’eau, le RCA et l’aération.',
+      );
+    } else {
+      try {
+        final res = await http.post(
+          Uri.parse('$kBackendUrl/chat'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'message': prompt, 'lang': widget.french ? 'fr' : 'en'}),
+        );
+        if (res.statusCode == 200) {
+          final data = jsonDecode(res.body) as Map<String, dynamic>;
+          reply = (data['reply'] ?? '').toString().trim();
+          if (reply.isEmpty) reply = t('No response received.', 'Aucune réponse reçue.');
+        } else {
+          reply = t('Server error (${res.statusCode}).', 'Erreur serveur (${res.statusCode}).');
+        }
+      } catch (_) {
+        reply = t('Network error. Try again.', 'Erreur réseau. Réessayez.');
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      messages.add((false, reply));
+      sending = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Expanded(
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: messages.length,
+            itemBuilder: (_, i) {
+              final (isUser, text) = messages[i];
+              return Align(
+                alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
+                child: Container(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: isUser ? green : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(text, style: TextStyle(color: isUser ? Colors.white : Colors.black87)),
+                ),
+              );
+            },
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  decoration: InputDecoration(
+                    hintText: t('Ask a farming question...', 'Posez une question agricole...'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              IconButton.filled(onPressed: sending ? null : _send, icon: const Icon(Icons.send)),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
