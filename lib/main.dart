@@ -530,6 +530,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     final w = double.tryParse(gain.text) ?? 0;
     return w > 0 ? (double.tryParse(feed.text) ?? 0) / w : 0;
   }
+
   double get feedBudgetFcfa {
     final bags = (double.tryParse(feed.text) ?? 0) / 15.0;
     return bags * (double.tryParse(bagPrice.text) ?? 0);
@@ -560,4 +561,4 @@ class _CalculatorPageState extends State<CalculatorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(tit
+      appBar: AppBar(ti
