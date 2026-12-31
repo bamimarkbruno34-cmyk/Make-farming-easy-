@@ -1,12 +1,23 @@
-
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'data/guides_data.dart';
 
 void main() => runApp(const MakeFarmingEasy());
 
 const green = Color(0xFF176B3A);
+const String kBackendUrl = String.fromEnvironment('BACKEND_URL', defaultValue: '');
 
-class MakeFarmingEasy extends StatelessWidget {
+class MakeFarmingEasy extends StatefulWidget {
   const MakeFarmingEasy({super.key});
+
+  @override
+  State<MakeFarmingEasy> createState() => _MakeFarmingEasyState();
+}
+
+class _MakeFarmingEasyState extends State<MakeFarmingEasy> {
+  bool french = false;
+  bool isPro = false;
 
   @override
   Widget build(BuildContext context) {
@@ -16,14 +27,34 @@ class MakeFarmingEasy extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: green),
         useMaterial3: true,
+        scaffoldBackgroundColor: const Color(0xFFF5F8F4),
       ),
-      home: const MainPage(),
+      home: MainPage(
+        french: french,
+        isPro: isPro,
+        onToggleLang: () => setState(() => french = !french),
+        onSetLang: (v) => setState(() => french = v),
+        onActivatePro: () => setState(() => isPro = true),
+      ),
     );
   }
 }
 
 class MainPage extends StatefulWidget {
-  const MainPage({super.key});
+  final bool french;
+  final bool isPro;
+  final VoidCallback onToggleLang;
+  final ValueChanged<bool> onSetLang;
+  final VoidCallback onActivatePro;
+
+  const MainPage({
+    super.key,
+    required this.french,
+    required this.isPro,
+    required this.onToggleLang,
+    required this.onSetLang,
+    required this.onActivatePro,
+  });
 
   @override
   State<MainPage> createState() => _MainPageState();
@@ -33,13 +64,44 @@ class _MainPageState extends State<MainPage> {
   int selected = 0;
   final activities = <String>[];
 
-  final pages = [
-    'Home',
-    'Farm Management',
-    'Agricultural Academy',
-    'Farm Assistant',
-    'Profile',
-  ];
+  String t(String en, String fr) => widget.french ? fr : en;
+
+  void _openPro() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProUpgradePage(
+          french: widget.french,
+          isPro: widget.isPro,
+          onActivatePro: () {
+            widget.onActivatePro();
+            Navigator.pop(context);
+          },
+        ),
+      ),
+    );
+  }
+
+  void _openGuide(String key) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => GuideDetailPage(
+          guideKey: key,
+          french: widget.french,
+          isPro: widget.isPro,
+          onRequestPro: _openPro,
+        ),
+      ),
+    );
+  }
+
+  void _openCalculator() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => CalculatorPage(french: widget.french)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -47,40 +109,127 @@ class _MainPageState extends State<MainPage> {
       home(),
       farm(),
       academy(),
-      assistant(),
+      AssistantPage(french: widget.french, isPro: widget.isPro),
       profile(),
     ];
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text(
-          'MAKE FARMING EASY',
-          style: TextStyle(fontWeight: FontWeight.bold),
+        title: Row(
+          children: [
+            const Text('MAKE FARMING EASY', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+            if (widget.isPro) ...[
+              const SizedBox(width: 6),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(6)),
+                child: const Text('PRO', style: TextStyle(color: Colors.black, fontSize: 10, fontWeight: FontWeight.bold)),
+              ),
+            ],
+          ],
         ),
         backgroundColor: green,
         foregroundColor: Colors.white,
+        actions: [
+          TextButton(
+            onPressed: widget.onToggleLang,
+            child: Text(
+              widget.french ? 'EN' : 'FR',
+              style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
       ),
-      body: screens[selected],
+      drawer: _drawer(),
+      body: IndexedStack(index: selected, children: screens),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selected,
-        onDestinationSelected: (value) {
-          setState(() => selected = value);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home), label: 'Home'),
-          NavigationDestination(
-            icon: Icon(Icons.agriculture), label: 'Farm'),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book), label: 'Learn'),
-          NavigationDestination(
-            icon: Icon(Icons.smart_toy), label: 'Assistant'),
-          NavigationDestination(
-            icon: Icon(Icons.person), label: 'Profile'),
+        onDestinationSelected: (value) => setState(() => selected = value),
+        destinations: [
+          NavigationDestination(icon: const Icon(Icons.home), label: t('Home', 'Accueil')),
+          NavigationDestination(icon: const Icon(Icons.agriculture), label: t('Farm', 'Ferme')),
+          NavigationDestination(icon: const Icon(Icons.menu_book), label: t('Learn', 'Apprendre')),
+          NavigationDestination(icon: const Icon(Icons.smart_toy), label: t('Assistant', 'Assistant')),
+          NavigationDestination(icon: const Icon(Icons.person), label: t('Profile', 'Profil')),
         ],
       ),
     );
   }
+
+  Widget _drawer() => Drawer(
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            DrawerHeader(
+              decoration: const BoxDecoration(color: green),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  const Icon(Icons.eco, color: Colors.white, size: 34),
+                  const SizedBox(height: 8),
+                  Text(
+                    widget.isPro ? 'Make Farming Easy PRO' : 'Make Farming Easy',
+                    style: const TextStyle(color: Colors.white, fontSize: 19, fontWeight: FontWeight.bold),
+                  ),
+                  Text(
+                    t('Your agricultural companion', 'Votre compagnon agricole'),
+                    style: const TextStyle(color: Colors.white70, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.workspace_premium, color: Colors.amber),
+              title: Text(widget.isPro ? t('VIP Pro Active', 'VIP Pro Actif') : t('Upgrade to Pro (VIP)', 'Passer à Pro (VIP)')),
+              onTap: () {
+                Navigator.pop(context);
+                _openPro();
+              },
+            ),
+            const Divider(),
+            ListTile(
+              leading: const Icon(Icons.grass),
+              title: Text(t('Crop farming', 'Cultures végétales')),
+              onTap: () {
+                Navigator.pop(context);
+                _openGuide('crop');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.set_meal),
+              title: Text(t('Fish farming', 'Pisciculture')),
+              onTap: () {
+                Navigator.pop(context);
+                _openGuide('fish');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.egg_alt),
+              title: Text(t('Poultry farming', 'Aviculture')),
+              onTap: () {
+                Navigator.pop(context);
+                _openGuide('poultry');
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.calculate),
+              title: Text(t('Farm calculators', 'Calculateurs agricoles')),
+              onTap: () {
+                Navigator.pop(context);
+                _openCalculator();
+              },
+            ),
+            const Divider(),
+            SwitchListTile(
+              secondary: const Icon(Icons.language),
+              title: Text(t('French Language', 'Langue Française')),
+              value: widget.french,
+              onChanged: widget.onSetLang,
+            ),
+          ],
+        ),
+      );
 
   Widget home() {
     return ListView(
@@ -88,51 +237,49 @@ class _MainPageState extends State<MainPage> {
       children: [
         Container(
           padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: green,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: const Column(
+          decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(20)),
+          child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Grow smarter. Farm better.',
-                style: TextStyle(
-                  fontSize: 25,
-                  fontWeight: FontWeight.bold,
-                  color: Colors.white,
-                ),
+                t('Grow smarter. Farm better.', 'Produisez mieux. Cultivez intelligemment.'),
+                style: const TextStyle(fontSize: 25, fontWeight: FontWeight.bold, color: Colors.white),
               ),
-              SizedBox(height: 10),
+              const SizedBox(height: 10),
               Text(
-                'Your agricultural companion for better production.',
-                style: TextStyle(color: Colors.white),
+                t('Your agricultural companion for better production.', 'Votre compagnon agricole pour une meilleure production.'),
+                style: const TextStyle(color: Colors.white),
               ),
+              if (!widget.isPro) ...[
+                const SizedBox(height: 14),
+                FilledButton.tonal(
+                  onPressed: _openPro,
+                  child: Text(t('Unlock Make Farming Easy PRO', 'Débloquer Make Farming Easy PRO')),
+                ),
+              ],
             ],
           ),
         ),
         const SizedBox(height: 20),
-        const Text('Explore agriculture',
-            style: TextStyle(fontSize: 21,
-                fontWeight: FontWeight.bold)),
+        Text(t('Explore agriculture', 'Explorer l’agriculture'), style: const TextStyle(fontSize: 21, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
-        feature('Crop farming', Icons.grass, 2),
-        feature('Fish farming', Icons.set_meal, 1),
-        feature('Poultry farming', Icons.egg_alt, 2),
-        feature('Livestock farming', Icons.pets, 2),
-        feature('Farm calculators', Icons.calculate, 1),
-        feature('Agricultural assistant', Icons.smart_toy, 3),
+        _tileCard(t('Crop farming', 'Cultures végétales'), Icons.grass, () => _openGuide('crop')),
+        _tileCard(t('Fish farming', 'Pisciculture'), Icons.set_meal, () => _openGuide('fish')),
+        _tileCard(t('Poultry farming', 'Aviculture'), Icons.egg_alt, () => _openGuide('poultry')),
+        _tileCard(t('Livestock farming', 'Élevage'), Icons.pets, () => _openGuide('livestock')),
+        _tileCard(t('Farm calculators', 'Calculateurs agricoles'), Icons.calculate, _openCalculator),
+        _tileCard(t('Agricultural assistant', 'Assistant agricole'), Icons.smart_toy, () => setState(() => selected = 3)),
       ],
     );
   }
 
-  Widget feature(String title, IconData icon, int page) {
+  Widget _tileCard(String title, IconData icon, VoidCallback onTap) {
     return Card(
       child: ListTile(
         leading: Icon(icon, color: green, size: 30),
         title: Text(title),
         trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-        onTap: () => setState(() => selected = page),
+        onTap: onTap,
       ),
     );
   }
@@ -141,41 +288,33 @@ class _MainPageState extends State<MainPage> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Farm Management',
-            style: TextStyle(fontSize: 24,
-                fontWeight: FontWeight.bold)),
+        Text(t('Farm Management', 'Gestion agricole'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
         const SizedBox(height: 12),
         FilledButton.icon(
           onPressed: addActivity,
           icon: const Icon(Icons.add),
-          label: const Text('Record farm activity'),
+          label: Text(t('Record farm activity', 'Enregistrer une activité')),
         ),
         const SizedBox(height: 15),
-        const Text('Activity records',
-            style: TextStyle(fontWeight: FontWeight.bold,
-                fontSize: 19)),
+        Text(t('Activity records', 'Registre des activités'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 19)),
         if (activities.isEmpty)
-          const Card(
+          Card(child: ListTile(title: Text(t('No activities recorded yet.', 'Aucune activité enregistrée.')))),
+        ...activities.reversed.map(
+          (activity) => Card(
             child: ListTile(
-              title: Text('No activities recorded yet.'),
+              title: Text(activity),
+              leading: const Icon(Icons.check_circle, color: green),
+              trailing: IconButton(
+                icon: const Icon(Icons.delete),
+                onPressed: () => setState(() => activities.remove(activity)),
+              ),
             ),
           ),
-        ...activities.reversed.map((activity) => Card(
-          child: ListTile(
-            title: Text(activity),
-            leading: const Icon(Icons.check_circle, color: green),
-            trailing: IconButton(
-              icon: const Icon(Icons.delete),
-              onPressed: () {
-                setState(() => activities.remove(activity));
-              },
-            ),
-          ),
-        )),
+        ),
         const SizedBox(height: 20),
         FilledButton.tonal(
-          onPressed: openCalculator,
-          child: const Text('Open farm calculators'),
+          onPressed: _openCalculator,
+          child: Text(t('Open farm calculators', 'Ouvrir les calculateurs')),
         ),
       ],
     );
@@ -186,23 +325,14 @@ class _MainPageState extends State<MainPage> {
     final result = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('New farm activity'),
+        title: Text(t('New farm activity', 'Nouvelle activité')),
         content: TextField(
           controller: controller,
-          decoration: const InputDecoration(
-            hintText: 'Enter activity details',
-          ),
+          decoration: InputDecoration(hintText: t('Enter activity details', 'Détails de l’activité')),
         ),
         actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () =>
-                Navigator.pop(context, controller.text.trim()),
-            child: const Text('Save'),
-          ),
+          TextButton(onPressed: () => Navigator.pop(context), child: Text(t('Cancel', 'Annuler'))),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: Text(t('Save', 'Enregistrer'))),
         ],
       ),
     );
@@ -212,72 +342,166 @@ class _MainPageState extends State<MainPage> {
     controller.dispose();
   }
 
-  void openCalculator() {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const CalculatorPage(),
-      ),
-    );
-  }
-
   Widget academy() {
-    final lessons = {
-      'Catfish farming':
-          'Use healthy fingerlings, monitor water quality, feed appropriately and separate fish by size to reduce cannibalism.',
-      'Broiler management':
-          'Prepare a clean brooding area, provide suitable warmth, clean water and starter feed. Observe chick behaviour.',
-      'Crop production':
-          'Choose suitable varieties, prepare the soil, respect planting distances and monitor pests and diseases.',
-      'Vaccination':
-          'Follow the vaccine label, correct storage conditions, dosage and veterinary vaccination programme.',
-      'Animal health':
-          'Observe animals daily. Watch for appetite loss, unusual behaviour, diarrhoea and breathing difficulties.',
-    };
+    final items = [
+      ('crop', t('Crop production', 'Production végétale'), Icons.grass),
+      ('fish', t('Catfish farming', 'Élevage de silures'), Icons.set_meal),
+      ('poultry', t('Broiler & poultry management', 'Gestion avicole'), Icons.egg_alt),
+      ('livestock', t('Livestock & animal health', 'Élevage et santé animale'), Icons.pets),
+    ];
 
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        const Text('Agricultural Academy',
-            style: TextStyle(fontSize: 24,
-                fontWeight: FontWeight.bold)),
+        Text(t('Agricultural Academy', 'Académie agricole'), style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
         const SizedBox(height: 15),
-        ...lessons.entries.map((lesson) => Card(
-          child: ExpansionTile(
-            leading: const Icon(Icons.school, color: green),
-            title: Text(lesson.key),
-            children: [
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Text(lesson.value),
-              ),
-            ],
+        ...items.map(
+          (item) => Card(
+            child: ListTile(
+              leading: Icon(item.$3, color: green, size: 28),
+              title: Text(item.$2, style: const TextStyle(fontWeight: FontWeight.w600)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _openGuide(item.$1),
+            ),
           ),
-        )),
+        ),
       ],
     );
   }
 
-  Widget assistant() {
-    return const AssistantPage();
-  }
-
   Widget profile() {
-    return const Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const CircleAvatar(radius: 45, child: Icon(Icons.person, size: 50)),
+            const SizedBox(height: 15),
+            Text(widget.isPro ? 'Make Farming Easy PRO' : 'Make Farming Easy', style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold)),
+            Text(t('Your agricultural companion', 'Votre compagnon agricole')),
+            const SizedBox(height: 10),
+            Text(kBackendUrl.isEmpty ? t('AI Mode: Offline fallback', 'IA : Hors-ligne') : t('AI Mode: Live backend', 'IA : Connecté')),
+            const SizedBox(height: 18),
+            FilledButton.icon(
+              onPressed: _openPro,
+              icon: const Icon(Icons.workspace_premium),
+              label: Text(widget.isPro ? t('VIP Pro Active', 'VIP Pro Actif') : t('Upgrade to Pro (VIP)', 'Passer à Pro (VIP)')),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class GuideDetailPage extends StatelessWidget {
+  final String guideKey;
+  final bool french;
+  final bool isPro;
+  final VoidCallback onRequestPro;
+
+  const GuideDetailPage({
+    super.key,
+    required this.guideKey,
+    required this.french,
+    required this.isPro,
+    required this.onRequestPro,
+  });
+
+  String t(String en, String fr) => french ? fr : en;
+
+  @override
+  Widget build(BuildContext context) {
+    final sections = GuidesData.forCategory(guideKey);
+    final title = switch (guideKey) {
+      'crop' => t('Crop Production Manual', 'Manuel des Cultures'),
+      'fish' => t('Fish Farming Manual', 'Manuel de Pisciculture'),
+      'poultry' => t('Poultry Farming Manual', 'Manuel d’Aviculture'),
+      _ => t('Livestock Manual', 'Manuel d’Élevage'),
+    };
+
+    return Scaffold(
+      appBar: AppBar(title: Text(title), backgroundColor: green, foregroundColor: Colors.white),
+      body: ListView.builder(
+        padding: const EdgeInsets.all(16),
+        itemCount: sections.length,
+        itemBuilder: (context, i) {
+          final s = sections[i];
+          final locked = s.isPro && !isPro;
+          return Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: locked
+                ? ListTile(
+                    leading: const Icon(Icons.lock, color: Colors.amber),
+                    title: Text(t(s.titleEn, s.titleFr), style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text(t('PRO VIP — tap to unlock', 'PRO VIP — appuyez pour débloquer')),
+                    trailing: const Chip(label: Text('PRO', style: TextStyle(fontSize: 10)), backgroundColor: Colors.amber),
+                    onTap: onRequestPro,
+                  )
+                : ExpansionTile(
+                    initiallyExpanded: i == 0,
+                    leading: Icon(s.icon, color: green),
+                    title: Text(t(s.titleEn, s.titleFr), style: const TextStyle(fontWeight: FontWeight.bold)),
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Align(alignment: Alignment.centerLeft, child: Text(t(s.bodyEn, s.bodyFr))),
+                      ),
+                    ],
+                  ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class ProUpgradePage extends StatelessWidget {
+  final bool french;
+  final bool isPro;
+  final VoidCallback onActivatePro;
+
+  const ProUpgradePage({
+    super.key,
+    required this.french,
+    required this.isPro,
+    required this.onActivatePro,
+  });
+
+  String t(String en, String fr) => french ? fr : en;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('Make Farming Easy PRO'), backgroundColor: green, foregroundColor: Colors.white),
+      body: ListView(
+        padding: const EdgeInsets.all(20),
         children: [
-          CircleAvatar(
-            radius: 45,
-            child: Icon(Icons.person, size: 50),
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(color: green, borderRadius: BorderRadius.circular(18)),
+            child: Column(
+              children: [
+                const Icon(Icons.workspace_premium, color: Colors.amber, size: 48),
+                const SizedBox(height: 8),
+                Text(t('Unlock VIP Commercial Guides', 'Débloquer les Guides VIP'), style: const TextStyle(color: Colors.white, fontSize: 20, fontWeight: FontWeight.bold)),
+                const SizedBox(height: 4),
+                Text(t('2,500 FCFA / month • 20,000 FCFA / year', '2 500 FCFA / mois • 20 000 FCFA / an'), style: const TextStyle(color: Colors.amber)),
+              ],
+            ),
           ),
-          SizedBox(height: 15),
-          Text('Make Farming Easy',
-              style: TextStyle(fontSize: 22,
-                  fontWeight: FontWeight.bold)),
-          Text('Your agricultural companion'),
-          SizedBox(height: 10),
-          Text('Version 1.0'),
+          const SizedBox(height: 18),
+          Text(t('Supports MTN Mobile Money & Orange Money verification via your backend before public launch.', 'Prend en charge MTN MoMo et Orange Money via votre backend avant publication.')),
+          const SizedBox(height: 20),
+          if (!isPro)
+            FilledButton.icon(
+              onPressed: onActivatePro,
+              icon: const Icon(Icons.lock_open),
+              label: Text(t('Activate PRO Preview', 'Activer Aperçu PRO')),
+            )
+          else
+            Center(child: Text(t('✓ VIP Pro Active', '✓ VIP Pro Actif'), style: const TextStyle(color: green, fontWeight: FontWeight.bold))),
         ],
       ),
     );
@@ -285,7 +509,8 @@ class _MainPageState extends State<MainPage> {
 }
 
 class CalculatorPage extends StatefulWidget {
-  const CalculatorPage({super.key});
+  final bool french;
+  const CalculatorPage({super.key, required this.french});
 
   @override
   State<CalculatorPage> createState() => _CalculatorPageState();
@@ -296,15 +521,18 @@ class _CalculatorPageState extends State<CalculatorPage> {
   final density = TextEditingController(text: '10');
   final feed = TextEditingController(text: '5');
   final gain = TextEditingController(text: '10');
+  final bagPrice = TextEditingController(text: '17000');
 
-  double get number => double.tryParse(area.text) ?? 0;
-  double get fish => number *
-      (double.tryParse(density.text) ?? 0);
+  String t(String en, String fr) => widget.french ? fr : en;
+
+  double get fish => (double.tryParse(area.text) ?? 0) * (double.tryParse(density.text) ?? 0);
   double get fcr {
-    final weight = double.tryParse(gain.text) ?? 0;
-    return weight > 0
-        ? (double.tryParse(feed.text) ?? 0) / weight
-        : 0;
+    final w = double.tryParse(gain.text) ?? 0;
+    return w > 0 ? (double.tryParse(feed.text) ?? 0) / w : 0;
+  }
+  double get feedBudgetFcfa {
+    final bags = (double.tryParse(feed.text) ?? 0) / 15.0;
+    return bags * (double.tryParse(bagPrice.text) ?? 0);
   }
 
   @override
@@ -313,6 +541,7 @@ class _CalculatorPageState extends State<CalculatorPage> {
     density.dispose();
     feed.dispose();
     gain.dispose();
+    bagPrice.dispose();
     super.dispose();
   }
 
@@ -321,12 +550,8 @@ class _CalculatorPageState extends State<CalculatorPage> {
       padding: const EdgeInsets.only(bottom: 12),
       child: TextField(
         controller: c,
-        keyboardType: const TextInputType.numberWithOptions(
-            decimal: true),
-        decoration: InputDecoration(
-          labelText: label,
-          border: const OutlineInputBorder(),
-        ),
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(labelText: label, border: const OutlineInputBorder()),
         onChanged: (_) => setState(() {}),
       ),
     );
@@ -335,118 +560,4 @@ class _CalculatorPageState extends State<CalculatorPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Farm Calculators')),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text('Stocking density',
-              style: TextStyle(fontSize: 20,
-                  fontWeight: FontWeight.bold)),
-          field(area, 'Tank area (square metres)'),
-          field(density, 'Fish per square metre'),
-          Card(
-            child: ListTile(
-              title: const Text('Estimated fish'),
-              trailing: Text(fish.toStringAsFixed(0)),
-            ),
-          ),
-          const Divider(height: 35),
-          const Text('Feed conversion ratio',
-              style: TextStyle(fontSize: 20,
-                  fontWeight: FontWeight.bold)),
-          field(feed, 'Feed consumed (kg)'),
-          field(gain, 'Weight gained (kg)'),
-          Card(
-            child: ListTile(
-              title: const Text('FCR'),
-              trailing: Text(fcr.toStringAsFixed(2)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class AssistantPage extends StatefulWidget {
-  const AssistantPage({super.key});
-
-  @override
-  State<AssistantPage> createState() => _AssistantPageState();
-}
-
-class _AssistantPageState extends State<AssistantPage> {
-  final question = TextEditingController();
-  String answer = '';
-
-  void ask() {
-    final q = question.text.toLowerCase();
-    String result;
-
-    if (q.contains('fish') || q.contains('catfish')) {
-      result = 'Monitor water quality, stocking density, feeding, '
-          'fish behaviour and mortality. Grade fish by size when '
-          'necessary to reduce cannibalism.';
-    } else if (q.contains('chick') || q.contains('broiler')) {
-      result = 'Prepare a clean brooder, provide suitable warmth, '
-          'fresh water and starter feed. Follow a locally approved '
-          'vaccination programme.';
-    } else if (q.contains('crop') || q.contains('plant')) {
-      result = 'Identify the crop and growth stage. Monitor soil '
-          'moisture, weeds, pests and disease symptoms.';
-    } else {
-      result = 'Please specify whether your question concerns crops, '
-          'fish, poultry or livestock. Include the age, symptoms '
-          'and your production goal.';
-    }
-
-    setState(() => answer = result);
-  }
-
-  @override
-  void dispose() {
-    question.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        const Text('Agricultural Assistant',
-            style: TextStyle(fontSize: 24,
-                fontWeight: FontWeight.bold)),
-        const SizedBox(height: 15),
-        TextField(
-          controller: question,
-          minLines: 3,
-          maxLines: 5,
-          decoration: const InputDecoration(
-            hintText: 'Ask your farming question...',
-            border: OutlineInputBorder(),
-          ),
-        ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          onPressed: () {
-            if (question.text.trim().isNotEmpty) ask();
-          },
-          icon: const Icon(Icons.send),
-          label: const Text('Get guidance'),
-        ),
-        if (answer.isNotEmpty)
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(answer),
-            ),
-          ),
-        const Text(
-          'This is an offline educational assistant, not a live AI '
-          'service or professional disease diagnosis.',
-        ),
-      ],
-    );
-  }
-}
+      appBar: AppBar(tit
